@@ -10,7 +10,7 @@ After the GitHub Pages workflow completes, the site is available at:
 
 ## Deploy
 
-Pushing to `master` builds the static site and deploys it to GitHub Pages with GitHub Actions. The workflow enables Pages if needed. If GitHub blocks automatic enablement, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
+Before the first deployment, enable GitHub Pages in **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. After that, each push to `master` builds and deploys the static site.
 
 ## Run locally
 
