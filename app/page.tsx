@@ -22,14 +22,16 @@ export default function Home() {
   const [selectedResident, setSelectedResident] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  async function loadSocieties(city = "") {
+  async function loadSocieties(city = ""): Promise<Society[]> {
     const response = await fetch(`${API_URL}/api/societies${city ? `?city=${encodeURIComponent(city)}` : ""}`);
-    setSocieties(await response.json());
+    if (!response.ok) throw new Error("Unable to load societies");
+    return response.json();
   }
 
-  async function loadResidents(society = "") {
+  async function loadResidents(society = ""): Promise<Resident[]> {
     const response = await fetch(`${API_URL}/api/residents${society ? `?society=${encodeURIComponent(society)}` : ""}`);
-    setResidents(await response.json());
+    if (!response.ok) throw new Error("Unable to load residents");
+    return response.json();
   }
 
   useEffect(() => {
@@ -37,13 +39,19 @@ export default function Home() {
       .then((response) => response.json())
       .then((data) => setApiStatus(data.status === "ok" ? "API connected" : "API unavailable"))
       .catch(() => setApiStatus("API unavailable"));
-    loadSocieties();
-    loadResidents();
+    loadSocieties()
+      .then(setSocieties)
+      .catch(() => setApiStatus("API unavailable"));
+    loadResidents()
+      .then(setResidents)
+      .catch(() => setApiStatus("API unavailable"));
   }, []);
 
   function searchSocieties(event: FormEvent) {
     event.preventDefault();
-    loadSocieties(query.trim());
+    loadSocieties(query.trim())
+      .then(setSocieties)
+      .catch(() => setApiStatus("API unavailable"));
   }
 
   async function submitRequest(event: FormEvent<HTMLFormElement>) {
@@ -102,14 +110,14 @@ export default function Home() {
           {societies.map((society) => (
             <article className="card" key={society.name}>
               <img className="cardImg" src={societyImages[society.name]} alt={society.name} />
-              <div className="cardBody"><span className="tag">{society.residents} participating residents</span><h3>{society.name}</h3><div className="meta">{society.location}</div><button className="btnLight" onClick={() => loadResidents(society.name)}>Meet residents →</button></div>
+              <div className="cardBody"><span className="tag">{society.residents} participating residents</span><h3>{society.name}</h3><div className="meta">{society.location}</div><button className="btnLight" onClick={() => loadResidents(society.name).then(setResidents).catch(() => setApiStatus("API unavailable"))}>Meet residents →</button></div>
             </article>
           ))}
         </div>
       </section>
 
       <section id="residents" className="residentSection">
-        <div className="wide"><div className="sectionHead"><div><div className="eyebrow">Real people, real experiences</div><h2>Meet your potential neighbors</h2><div className="sub">Book a conversation with a participating resident.</div></div><button className="btnLight" onClick={() => loadResidents()}>Explore residents →</button></div>
+        <div className="wide"><div className="sectionHead"><div><div className="eyebrow">Real people, real experiences</div><h2>Meet your potential neighbors</h2><div className="sub">Book a conversation with a participating resident.</div></div><button className="btnLight" onClick={() => loadResidents().then(setResidents).catch(() => setApiStatus("API unavailable"))}>Explore residents →</button></div>
           <div className="grid">{residents.map((resident) => (
             <article className="card" key={resident.name}><div className="resident"><div className="avatar">{resident.name.split(" ").map((part) => part[0]).join("")}</div><div><strong>{resident.name}</strong><div className="meta">✓ Verified demo profile · {resident.detail}</div></div></div><div className="residentFooter"><div><div className="price">₹{resident.price}</div><small className="meta">per session</small></div><button className="btn" onClick={() => openModal("booking", resident.name)}>Meet resident</button></div></article>
           ))}</div>
